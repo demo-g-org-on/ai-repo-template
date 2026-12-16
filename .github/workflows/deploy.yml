@@ -10,6 +10,8 @@ concurrency:
 
 jobs:
   build:
+    # Skip in the template repo itself; runs in repos created from it.
+    if: ${{ !github.event.repository.is_template }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
