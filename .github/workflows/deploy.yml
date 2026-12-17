@@ -8,6 +8,10 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+env:
+  HAI_API_BASE_URL: ${{ vars.HAI_API_BASE_URL }}
+  HAI_INTAKE_WORKFLOW_ID: ${{ vars.HAI_INTAKE_WORKFLOW_ID }}
+
 jobs:
   build:
     # Skip in the template repo itself; runs in repos created from it.
@@ -21,7 +25,20 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest -q
       - run: echo "Built ${{ github.sha }}"
-  # Later: stage 2 (submit intake on merge) runs here, after build.
+
+  # Stage 2: submit the README's intake answers (ai-intake.json) to Holistic AI,
+  # once per repository, and store the ids as the repo's custom properties.
+  intake-submit:
+    name: "Stage 2: submit intake"
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/hai_intake.py submit
+        env:
+          HAI_API_KEY: ${{ secrets.HAI_API_KEY }}
+          HAI_PROPERTIES_TOKEN: ${{ secrets.HAI_PROPERTIES_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
   deploy-staging:
     needs: build
@@ -30,16 +47,28 @@ jobs:
     steps:
       - run: echo "Deploying ${{ github.sha }} to staging"
 
+  # UAT needs a submitted intake.
   deploy-uat:
-    needs: deploy-staging
+    needs: [deploy-staging, intake-submit]
     runs-on: ubuntu-latest
     environment: uat
     steps:
       - run: echo "Deploying ${{ github.sha }} to UAT"
 
-  # Later: stage 3 (check intake approval) becomes the first step below.
-  deploy-production:
+  # Stage 3: production only once the intake and its sign-offs are approved.
+  intake-approved:
+    name: "Stage 3: intake approved?"
     needs: deploy-uat
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/hai_intake.py status
+        env:
+          HAI_API_KEY: ${{ secrets.HAI_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+
+  deploy-production:
+    needs: intake-approved
     runs-on: ubuntu-latest
     environment: production
     steps:
