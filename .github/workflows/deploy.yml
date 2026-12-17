@@ -30,9 +30,16 @@ jobs:
     steps:
       - run: echo "Deploying ${{ github.sha }} to staging"
 
+  deploy-uat:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: uat
+    steps:
+      - run: echo "Deploying ${{ github.sha }} to UAT"
+
   # Later: stage 3 (check intake approval) becomes the first step below.
   deploy-production:
-    needs: deploy-staging
+    needs: deploy-uat
     runs-on: ubuntu-latest
     environment: production
     steps:
