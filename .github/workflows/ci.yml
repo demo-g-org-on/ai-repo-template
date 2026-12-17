@@ -2,6 +2,9 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # Lets an engineer re-run CI on a branch by hand (Actions -> CI -> Run workflow),
+  # e.g. after Copilot pushes a README update, which GitHub doesn't re-check.
+  workflow_dispatch:
 
 jobs:
   test:
