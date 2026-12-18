@@ -14,8 +14,9 @@ env:
 
 jobs:
   build:
-    # Skip in the template repo itself; runs in repos created from it.
-    if: ${{ !github.event.repository.is_template }}
+    # Skip in the template repo itself, and on a new repo's first commit (the
+    # push that creates main): there is no intake to submit until a PR has run.
+    if: ${{ !github.event.repository.is_template && !(github.event_name == 'push' && github.event.created) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
