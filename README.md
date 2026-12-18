@@ -1,176 +1,29 @@
-<!--
-HOW TO FILL THIS IN (delete every comment block like this one before you commit)
+# AI repository template
 
-1. Replace each [placeholder] with your answer, and remove the square brackets.
-2. Keep the headings and the field labels exactly as written. Do not rename, reorder or remove them.
-3. Where a placeholder lists options separated by " | ", copy one option exactly as written.
-4. One AI system per repository. Describe only this system.
-5. Write real resource names (AWS, Snowflake, endpoints) only in the Deployments section.
-6. Name another internal system only if this system calls it, and write it as "calls X".
-7. Lines marked "only if" are follow-ups. Delete them when the condition is not met.
-8. If a field does not apply, write "Not applicable" and say why in a few words.
--->
+Start a new AI system's repository from this template. It brings the CI/CD pipeline with the Holistic AI intake gate, so every AI system is registered and signed off before it reaches production.
 
-# [SystemName]
+This README only describes the template. In your new repository's first pull request, Copilot replaces it with a README in Helia's AI repository format, written from your code.
 
-<!--
-Title: the official system name, spelled exactly as it appears inside your AWS and Snowflake
-resource names (for example ClaimsAssist). Never shorten it or use a second name elsewhere.
-Intro: one or two sentences on what the system does, the business problem it addresses,
-the expected benefit and the limits of its use. Owner: the owning team.
--->
+## How to use it
 
-[One or two sentences describing what the system does and who it is for.] Owner: [Owning team].
+1. Click **Use this template → Create a new repository** in the `demo-g-org-on` organization. Use one repository per AI system.
+2. Add your code on a branch and open a pull request.
+3. Copilot (**AI intake: README and answers file**) writes `README.md` in Helia's format and `ai-intake.json`, the same answers keyed by the intake form's ids. It checks the answers against the intake form and comments with the questions still open.
+4. Answer each `TO CONFIRM` in `README.md` and push. Copilot updates both files.
+5. Merge once CI passes. The **Deploy** pipeline then runs:
+   - build, then deploy to staging and UAT;
+   - **Stage 2: submit intake**: submits `ai-intake.json` to Holistic AI as an intake, once per repository;
+   - **Stage 3: intake approved?**: production waits until the intake is approved and the asset's sign-off decision says Approved;
+   - production, after a person approves the release.
 
-## Deployments
+## What's inside
 
-<!--
-One row per environment. Use the exact resource names. Every name must contain the system name,
-with the environment after an underscore (_dev, _tst, _prd). Remove rows you do not have.
--->
+| Path | Purpose |
+|---|---|
+| `app/`, `tests/` | A small sample app and its test. Replace them with your system. |
+| `.github/workflows/ci.yml` | Runs the tests on every pull request. |
+| `.github/workflows/intake-readme.md` | The Copilot workflow that writes the README and `ai-intake.json`. `intake-readme.lock.yml` is its compiled form. |
+| `.github/workflows/deploy.yml` | The Deploy pipeline, with intake stages 2 and 3. |
+| `scripts/hai_intake.py` | Submits the intake (stage 2) and checks its approval (stage 3). |
 
-| Environment | AWS Bedrock AgentCore runtime | Snowflake objects |
-|---|---|---|
-| dev  | [SystemName]AgentCore_dev | [DEV_DB.SCHEMA.SYSTEMNAME_AGENT] |
-| test | [SystemName]AgentCore_tst | [TEST_DB.SCHEMA.SYSTEMNAME_AGENT] |
-| prod | [SystemName]AgentCore_prd | [PROD_DB.SCHEMA.SYSTEMNAME_AGENT] |
-
-- Container image (ECR): [image name]
-- Infrastructure stack: [stack name]-<env>
-
-## AI models
-
-<!--
-First line: the model families and providers, in one sentence.
-Then the exact model names and versions, for example "Claude Sonnet 4.6".
-If there is only one model, write "None" for additional models.
--->
-
-[Model families and providers, for example "Anthropic Claude via AWS Bedrock; Snowflake Cortex."]
-
-- Primary model and version: [model name and version]
-- Additional models and versions: [comma-separated model names and versions | None]
-
-## What it does
-
-<!-- Two or three sentences: what goes in, what the system does with it, what comes out and who uses the result. -->
-
-[Short description of the workflow, from input to output.]
-
-## Governance
-
-<!--
-Technical owner: the person accountable for the system through its lifecycle
-(development, risk management, controls, monitoring, changes, retirement).
-Business owner: the person accountable in the business for how the process uses the system
-(users, data, process controls, outcomes).
-Implementation type:
-  Proprietary       = designed, built and owned by Helia, with full control over system, data and use.
-  Joint-Venture     = co-developed with a third party under a formal agreement.
-  Platform-Enabled  = built or configured on a third-party platform; Helia controls the use case, not the platform.
-  Out-of-the-Box    = ready-made AI with minimal configuration and limited control.
-AI system type: list every type that applies.
-Third-party suppliers: every external vendor involved, for example Amazon Web Services, Anthropic, Snowflake.
--->
-
-- Technical owner: [full name]
-- Business owner: [full name]
-- Implementation type: [Proprietary | Joint-Venture | Platform-Enabled | Out-of-the-Box]
-- AI system type: [one or more of: Traditional machine learning, Generative AI, Retrieval-augmented generation, Agentic AI]
-- Third-party suppliers: [comma-separated supplier names | None]
-
-## Data
-
-<!--
-Data sources: where the data comes from, for example "claim records in the Snowflake enterprise data warehouse".
-Describe the source in words; do not add database or table names here.
-Retrieval sources: knowledge bases or search services the system retrieves from. Write "None" if it does not retrieve.
-Personal or protected data: Yes if the system uses or creates customer, personal or highly protected data,
-when it is built or when it runs.
-The four "only if" lines apply when the answer is Yes:
-  Data type: Personal information = for example borrower name, address, date of birth.
-             Sensitive or highly protected information = for example health, financial hardship, complaints,
-             market-sensitive information.
-  Processing outside Australia: covers data used in, generated by or logged by the system.
-             Limited offshore use = offshore, but limited, contained and with no material effect.
-             Material offshore processing = offshore in a way that could materially affect customers, Helia or
-             regulatory obligations.
-  How the data is used: Limited and contained use = internal support or analysis, small scale, does not
-             determine outcomes. Material or impactful use = influences decisions, used at scale, used to
-             train models, or combined with other data to infer new attributes.
--->
-
-- Data sources: [where the data comes from]
-- Retrieval sources: [knowledge bases or search services used | None]
-- Personal or protected data: [Yes | No]
-- Data type (only if Yes): [Personal information | Sensitive or highly protected information]
-- Supplied to Helia by a customer (only if Yes): [Yes | No]
-- Hosting region: [cloud region for each platform, for example ap-southeast-2 (Sydney)]
-- Processing outside Australia (only if Yes): [Limited offshore use | Material offshore processing | No offshore use]
-- How the data is used (only if Yes): [Limited and contained use | Material or impactful use]
-
-## Human oversight and actions
-
-<!--
-Human oversight:
-  Human-in-the-loop  = a person reviews and approves, rejects or changes every output before it is used.
-  Human-on-the-loop  = the AI acts with delegated authority; a person monitors, reviews exceptions and can stop it.
-  No human oversight = outputs or actions are used without routine human review.
-The five review lines apply unless the answer is "No human oversight".
-Actions in other systems: Yes if the system can create, update, approve, send, delete or trigger anything in
-another application, for example create a ticket, send an email, update a customer record, change a claim status.
-Action and approval controls: which actions it can take, what approval each needs, and how they are stopped or reversed.
--->
-
-- Human oversight: [Human-in-the-loop | Human-on-the-loop | No human oversight]
-- Who reviews the output: [role or team]
-- What they check: [what the reviewer verifies]
-- When they must escalate: [trigger, and who it goes to]
-- If the output is wrong: [what happens]
-- Who can stop or override: [role or team]
-- Actions in other systems: [Yes | No]
-- Action and approval controls (only if Yes): [actions, approvals required, how to stop or reverse them]
-
-## Tools and APIs
-
-<!--
-Answer Yes if the system uses MCP servers, tools or APIs beyond the model call itself.
-Repeat the six tool lines for each tool. Describe each tool as a part of this system.
-Delete the tool lines if the answer is No.
--->
-
-- Uses MCP or another tool/API protocol: [Yes | No]
-- Tool: [MCP server, tool or service name, and what this system uses it for]
-- Data it can access: [what data, and whether read-only]
-- Can write to or change another system: [Yes, and what | No]
-- Authentication and permissions: [how it authenticates and what it is allowed to do]
-- Human approval before tool execution: [Required | Not required, and why]
-- Logging and reversal: [whether actions are logged, and how they are stopped or reversed]
-
-## Risk screening
-
-<!--
-Answer every line with Yes or No, then one short sentence giving the reason.
-Indented lines are follow-ups: keep them only under a Yes, and delete them under a No.
-The follow-ups for the first line are in the Data section.
--->
-
-- Uses or creates customer, personal or highly protected data: [Yes | No]. [Reason.]
-- Interacts directly with customers, the public or third parties: [Yes | No]. [Reason.]
-  - How users interact with it: [Informational or assistive | Advisory or influential | Action-oriented or decision-influencing]
-  - Reliance on the output: [Low reliance | Moderate reliance | High reliance]
-- Makes decisions or takes actions without human involvement: [Yes | No]. [Reason.]
-  - Level of autonomy: [Partial autonomy | Full or material autonomy]
-  - Consequence if the AI is wrong: [Low | Moderate | Material]
-- Makes or materially influences decisions that affect people: [Yes | No]. [Reason.]
-  - Role of AI in these decisions: [Informational or assistive | Influential | Determinative]
-  - Consequence for the individual if the AI is wrong: [Moderate | Material]
-- Outputs used for statutory, regulatory or compliance purposes: [Yes | No]. [Reason.]
-  - Role of AI in these activities: [Influential | Determinative]
-  - Consequence if the output is wrong: [Moderate | Material]
-- Difficult to challenge, reverse or remediate if wrong: [Yes | No]. [Reason.]
-  - Impact if the AI is wrong: [Moderate | Material]
-  - How easy it is to detect and correct issues: [Easy | Difficult]
-- Designed for multiple purposes or easily adapted beyond its intended use: [Yes | No]. [Reason.]
-  - How the general-purpose model is used: [Constrained or assistive use | Broad, adaptive, influential or action-oriented use]
-- Involves training, fine-tuning or creating a model: [Yes | No]. [Reason.]
+The pipeline uses the organization's Holistic AI secrets and variables (`HAI_API_KEY`, `HAI_MCP_BOT_KEY`, `HAI_PROPERTIES_TOKEN`, `HAI_API_BASE_URL`, `HAI_INTAKE_WORKFLOW_ID`). A new repository needs no setup of its own.

@@ -3,8 +3,8 @@
 
   submit  Stage 2: submit ai-intake.json as an intake, then store the intake id,
           asset id and link as the repository's custom properties.
-  status  Stage 3: pass only if the intake's workflow run has completed, which
-          means the intake was approved and every sign-off it needed is done.
+  status  Stage 3: pass only if the intake's workflow run has completed and the
+          asset's sign-off decision field says Approved.
   check   Dry-run ai-intake.json against the form. Submits nothing.
 
 Environment: HAI_API_BASE_URL, HAI_API_KEY, HAI_INTAKE_WORKFLOW_ID, GITHUB_REPOSITORY,
@@ -21,6 +21,8 @@ import urllib.request
 
 ANSWERS_FILE = "ai-intake.json"
 PROP_INTAKE, PROP_ASSET, PROP_URL = "hai-intake-id", "hai-asset-id", "hai-intake-url"
+# The workflow copies the sign-off decision (Approved or Rejected) into this asset field.
+DECISION_FIELD = "poc-test-Sign-off Decision"
 
 
 def env(name):
@@ -168,6 +170,17 @@ def cmd_submit():
             f"Saved as the repository's custom properties.")
 
 
+def read_decision(asset_id):
+    status, asset = hai("GET", f"/assets/{asset_id}")
+    if status != 200:
+        fail(f"Could not read the asset (HTTP {status}): {problem(asset)}")
+    for section in (asset.get("fields") or {}).values():
+        for field in section or []:
+            if field.get("label") == DECISION_FIELD:
+                return field.get("fieldText") or field.get("value") or ""
+    return ""
+
+
 def cmd_status():
     props = read_properties()
     asset_id = props.get(PROP_ASSET)
@@ -191,11 +204,19 @@ def cmd_status():
         print(f"  {t['name']}: {t['statusLabel']}")
 
     if run["status"] == "completed":
-        outcomes = ", ".join(f"{o['name']}: {o['value']}" for o in run.get("outcomes", []))
-        summary(f"**Intake approved.** Every review and sign-off is done. [Open the intake]({url})"
-                + (f"\n\nOutcomes: {outcomes}" if outcomes else "") + "\n\n" + table)
-        print("Intake approved: production may proceed.")
-        return
+        # A rejected sign-off also completes the run, so read the decision on the asset.
+        decision = read_decision(asset_id)
+        print(f"{DECISION_FIELD}: {decision or '(empty)'}")
+        if decision == "Approved":
+            summary(f"**Intake approved and signed off.** [Open the intake]({url})\n\n"
+                    f"{DECISION_FIELD}: Approved\n\n{table}")
+            print("Intake approved: production may proceed.")
+            return
+        reason = ("The sign-off was rejected in Holistic AI." if decision == "Rejected" else
+                  f"The intake run completed but the asset has no sign-off decision "
+                  f"({DECISION_FIELD} is {decision or 'empty'}).")
+        summary(f"**{reason}** [Open the intake]({url})\n\n{table}")
+        fail(reason + " Production needs an approved sign-off.")
 
     # A rejected intake looks like one still in review on the run, so look for its event.
     rejected, cursor = False, ""
