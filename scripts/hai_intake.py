@@ -230,12 +230,10 @@ def cmd_status():
         cursor = ev.get("nextCursor")
         if not cursor:
             break
-    waiting = [t["name"] for t in run.get("tasks", []) if t.get("statusLabel") != "Completed"]
     reason = ("The intake was rejected in Holistic AI." if rejected else
-              "Not approved and signed off yet: waiting on "
-              f"{', '.join(waiting) or 'the intake run'} (run status: {run['statusLabel']}).")
+              f"The intake is not approved yet (run status: {run['statusLabel']}).")
     summary(f"**{reason}** [Open the intake]({url})\n\n{table}\n\n"
-            "Once it is approved and signed off, re-run this job: Re-run jobs → Re-run failed jobs.")
+            "Once it is approved, re-run this job: Re-run jobs → Re-run failed jobs.")
     fail(reason + " Production waits until the intake and its sign-offs are approved.")
 
 
