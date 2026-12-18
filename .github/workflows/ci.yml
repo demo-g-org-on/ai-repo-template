@@ -2,6 +2,9 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # Copilot's push to a pull request runs no checks. Re-run CI on that commit
+  # without starting Copilot again: gh workflow run ci.yml --ref <branch>
+  workflow_dispatch:
 
 jobs:
   test:
